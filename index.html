@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phone Numbers</title>
+<style>
+  :root{
+    --green:#25D366;
+    --green-dark:#128C7E;
+    --bg:#f4f6f8;
+    --card:#ffffff;
+    --text:#222;
+    --muted:#777;
+    --border:#e2e5e9;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family: Segoe UI, Arial, sans-serif;
+    background:var(--bg);
+    color:var(--text);
+  }
+
+  /* ---------- Lock Screen ---------- */
+  #lockScreen{
+    position:fixed; inset:0;
+    background:linear-gradient(135deg,var(--green-dark),var(--green));
+    display:flex; align-items:center; justify-content:center;
+    z-index:999;
+  }
+  #lockBox{
+    background:var(--card);
+    padding:32px 28px;
+    border-radius:10px;
+    width:300px;
+    text-align:center;
+    box-shadow:0 10px 30px rgba(0,0,0,0.25);
+  }
+  #lockBox h2{margin:0 0 6px;}
+  #lockBox p{color:var(--muted); font-size:13px; margin-top:0;}
+  #lockBox input{
+    width:100%;
+    padding:10px;
+    font-size:15px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    margin-top:14px;
+    text-align:center;
+  }
+  #lockBox button{
+    width:100%;
+    margin-top:12px;
+    padding:10px;
+    border:none;
+    border-radius:6px;
+    background:var(--green);
+    color:#fff;
+    font-size:15px;
+    cursor:pointer;
+  }
+  #lockBox button:hover{background:var(--green-dark);}
+  #lockError{color:#d9534f; font-size:13px; height:16px; margin-top:8px;}
+
+  /* ---------- App ---------- */
+  #app{display:none;}
+  header{
+    background:var(--green-dark);
+    color:#fff;
+    padding:16px 20px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:10px;
+  }
+  header h1{margin:0; font-size:20px;}
+  .backup-bar{
+    display:flex;
+    gap:8px;
+    flex-wrap:wrap;
+  }
+  .backup-btn{
+    background:rgba(255,255,255,0.15);
+    color:#fff;
+    border:1px solid rgba(255,255,255,0.4);
+    padding:8px 12px;
+    border-radius:6px;
+    font-size:12px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .backup-btn:hover{background:rgba(255,255,255,0.3);}
+
+  .tabs{
+    display:flex;
+    background:var(--card);
+    border-bottom:1px solid var(--border);
+    overflow-x:auto;
+  }
+  .tab-btn{
+    flex:1;
+    padding:14px 10px;
+    text-align:center;
+    cursor:pointer;
+    border:none;
+    background:transparent;
+    font-size:14px;
+    font-weight:600;
+    color:var(--muted);
+    border-bottom:3px solid transparent;
+    white-space:nowrap;
+  }
+  .tab-btn.active{
+    color:var(--green-dark);
+    border-bottom:3px solid var(--green);
+  }
+
+  .panel{display:none; padding:16px;}
+  .panel.active{display:block;}
+
+  .panel-toolbar{
+    display:flex;
+    gap:10px;
+    align-items:center;
+    margin-bottom:14px;
+    flex-wrap:wrap;
+  }
+  .panel-toolbar input[type="text"]{
+    flex:1;
+    min-width:180px;
+    padding:9px 12px;
+    border:1px solid var(--border);
+    border-radius:6px;
+    font-size:14px;
+  }
+  .count-badge{
+    background:var(--green);
+    color:#fff;
+    padding:6px 12px;
+    border-radius:20px;
+    font-size:13px;
+    font-weight:600;
+    white-space:nowrap;
+  }
+  .add-btn{
+    background:var(--green-dark);
+    color:#fff;
+    border:none;
+    padding:9px 16px;
+    border-radius:6px;
+    font-size:13px;
+    font-weight:600;
+    cursor:pointer;
+    white-space:nowrap;
+  }
+  .add-btn:hover{background:var(--green);}
+
+  .grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(210px,1fr));
+    gap:10px;
+  }
+  .num-card{
+    background:var(--card);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 12px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    cursor:pointer;
+    transition:box-shadow .15s, transform .15s;
+  }
+  .num-card:hover{
+    box-shadow:0 4px 10px rgba(0,0,0,0.08);
+    transform:translateY(-1px);
+    border-color:var(--green);
+  }
+  .wa-icon{
+    width:30px; height:30px;
+    min-width:30px;
+    border-radius:50%;
+    background:var(--green);
+    color:#fff;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:16px;
+  }
+  .num-info{overflow:hidden; flex:1;}
+  .num-text{
+    font-size:14px;
+    font-weight:600;
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .num-sub{
+    font-size:11px;
+    color:var(--muted);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .card-actions{
+    display:flex;
+    gap:4px;
+    margin-left:auto;
+  }
+  .icon-btn{
+    border:none;
+    background:transparent;
+    cursor:pointer;
+    font-size:14px;
+    padding:4px 6px;
+    border-radius:5px;
+    line-height:1;
+  }
+  .icon-btn:hover{background:var(--bg);}
+  .badge-check{
+    display:inline-block;
+    margin-left:6px;
+    background:#fff3cd;
+    color:#8a6d0b;
+    font-size:10px;
+    padding:1px 6px;
+    border-radius:10px;
+    vertical-align:middle;
+  }
+  .no-results{
+    color:var(--muted);
+    text-align:center;
+    padding:30px 0;
+  }
+</style>
+</head>
+<body>
+
+  <!-- Password Lock Screen -->
+  <div id="lockScreen">
+    <div id="lockBox">
+      <h2>🔒 Protected</h2>
+      <p>Enter password to view this page</p>
+      <input type="password" id="passwordInput" placeholder="Password" autocomplete="off">
+      <div id="lockError"></div>
+      <button id="unlockBtn">Unlock</button>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app">
+    <header>
+      <h1>📞 Phone Number Directory</h1>
+      <div class="backup-bar">
+        <button class="backup-btn" id="downloadBackupBtn">⬇ Download Backup</button>
+        <button class="backup-btn" id="loadBackupBtn">⬆ Load Backup</button>
+        <input type="file" id="backupFileInput" accept="application/json,.json" style="display:none;">
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="tab1">Page Extract Numbers</button>
+      <button class="tab-btn" data-tab="tab2">Mobile Phone Numbers</button>
+      <button class="tab-btn" data-tab="tab3">Website Numbers</button>
+    </div>
+
+    <!-- Tab 1 -->
+    <div class="panel active" id="tab1">
+      <div class="panel-toolbar">
+        <input type="text" class="search-box" data-target="tab1" placeholder="Search number...">
+        <span class="count-badge" id="count-tab1">0</span>
+        <button class="add-btn" id="add-tab1">+ Add</button>
+      </div>
+      <div class="grid" id="grid-tab1"></div>
+    </div>
+
+    <!-- Tab 2 -->
+    <div class="panel" id="tab2">
+      <div class="panel-toolbar">
+        <input type="text" class="search-box" data-target="tab2" placeholder="Search number...">
+        <span class="count-badge" id="count-tab2">0</span>
+        <button class="add-btn" id="add-tab2">+ Add</button>
+      </div>
+      <div class="grid" id="grid-tab2"></div>
+    </div>
+
+    <!-- Tab 3 -->
+    <div class="panel" id="tab3">
+      <div class="panel-toolbar">
+        <input type="text" class="search-box" data-target="tab3" placeholder="Search number...">
+        <span class="count-badge" id="count-tab3">0</span>
+        <button class="add-btn" id="add-tab3">+ Add</button>
+      </div>
+      <div class="grid" id="grid-tab3"></div>
+    </div>
+  </div>
+
+<script>
+  /* ================= PASSWORD PROTECTION ================= */
+  var SITE_PASSWORD = "08-02-2026";
+
+  document.getElementById('unlockBtn').addEventListener('click', tryUnlock);
+  document.getElementById('passwordInput').addEventListener('keyup', function(e){
+    if(e.key === 'Enter') tryUnlock();
+  });
+
+  function unlockApp(){
+    document.getElementById('lockScreen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+    initApp();
+  }
+
+  function tryUnlock(){
+    var entered = document.getElementById('passwordInput').value.trim();
+    if(entered === SITE_PASSWORD){
+      try{ sessionStorage.setItem('siteUnlocked', '1'); }catch(e){}
+      unlockApp();
+    } else {
+      document.getElementById('lockError').textContent = 'Wrong password. Try again.';
+      document.getElementById('passwordInput').value = '';
+      document.getElementById('passwordInput').focus();
+    }
+  }
+
+  // Stay unlocked across page refresh (same browser tab/session); a fresh visit still asks.
+  (function(){
+    try{
+      if(sessionStorage.getItem('siteUnlocked') === '1') unlockApp();
+    }catch(e){}
+  })();
+
+  /* ================= DATA ================= */
+  var EMBEDDED_DATA = {
+  "tab1": [
+    "9117200274",
+    "9999224455",
+    "7982230446",
+    "7291003881",
+    "8788226654",
+    "6397294554",
+    "8426919210",
+    "8876514619",
+    "9354447621",
+    "7318191117",
+    "9872219221",
+    "9810549344",
+    "9599782917",
+    "9667741487",
+    "9910502157",
+    "9520626366",
+    "8920583681",
+    "8928762288",
+    "7580978880",
+    "9990314403",
+    "7738024748",
+    "9999208040",
+    "7678187222",
+    "7428491525",
+    "7011478200",
+    "7037916660",
+    "7988850727",
+    "8091426070",
+    "9719550440",
+    "7217715775",
+    "9599673499",
+    "7006259326",
+    "9356400472",
+    "8949597769",
+    "7827100029",
+    "9667887772",
+    "4006585900",
+    "9999076545",
+    "9999766599",
+    "7017036399",
+    "9811600291",
+    "9821765520",
+    "6398094604",
+    "8788522623",
+    "8130157559",
+    "9119063256",
+    "9801866036",
+    "8750077946",
+    "9618993322",
+    "9899049383",
+    "8851560569",
+    "8397876244",
+    "7367914815",
+    "9720900829",
+    "9251248151",
+    "7384122863",
+    "9833764590",
+    "9376838421",
+    "8221052820",
+    "9911650443",
+    "9560408136",
+    "9958207265",
+    "6395943922",
+    "9997848173",
+    "8755717524",
+    "7838200775",
+    "9643175206",
+    "8383959510",
+    "9509085950",
+    "7042303489",
+    "8109567408",
+    "6397415366",
+    "9891883811",
+    "8176995923",
+    "9599022033",
+    "8607860522",
+    "9889675698",
+    "9953135356",
+    "8130209263",
+    "9163311166",
+    "8285529166",
+    "8784495840",
+    "7838057136",
+    "9654302021",
+    "9005716008",
+    "7290935383",
+    "7465960583",
+    "7339998248",
+    "9693076552",
+    "7719918553",
+    "9899279835",
+    "8595521116",
+    "9798916684",
+    "8010613164",
+    "9891125319",
+    "7291063881",
+    "9891009260",
+    "9050965327",
+    "7503111924",
+    "9999221534",
+    "9422207471",
+    "8923176725",
+    "9233727725",
+    "9870233496",
+    "9541725860",
+    "9810050239",
+    "9711027797"
+  ],
+  "tab2": [
+    "+91 79771 70218",
+    "+91 79767 97589",
+    "+91 99290 66622",
+    "+91 98960 28485",
+    "+91 70048 90712",
+    "+91 95405 35967",
+    "+91 98999 19548",
+    "+91 99114 45806",
+    "+91 70422 55062",
+    "+91 89505 56779",
+    "+91 70639 15973",
+    "+91 86858 72446",
+    "+91 70198 39270",
+    "+91 88023 00127",
+    "+91 96548 67648",
+    "+91 81788 76909",
+    "+91 94140 94622",
+    "+91 97721 13053",
+    "+91 70063 28290",
+    "+91 73551 93155",
+    "+91 98398 08374",
+    "+91 84477 23126",
+    "+91 97184 80763",
+    "+91 96250 73292",
+    "+91 77019 23781",
+    "+91 99905 76922",
+    "+91 97550 20202",
+    "+91 98990 54403",
+    "+91 80091 08005",
+    "+91 99990 20600",
+    "+91 98101 27230",
+    "+91 98184 13397",
+    "+91 77019 74585",
+    "+91 99531 65934",
+    "+91 60018 68893",
+    "+91 86300 45878",
+    "+91 93104 77475",
+    "+91 90655 03903",
+    "+91 90245 11838",
+    "+91 95407 26790",
+    "+91 93160 43474",
+    "+91 87997 30526",
+    "+91 82927 40712",
+    "+91 98375 88888",
+    "+91 70151 19324",
+    "+91 79065 23435",
+    "+91 99990 70884",
+    "+91 62072 18084",
+    "+91 90053 71155",
+    "+91 99289 52286",
+    "+91 84455 32144",
+    "+91 70114 61907",
+    "+91 96256 11743",
+    "+91 98917 80082",
+    "+91 95254 04401",
+    "+91 98883 82390",
+    "+91 83682 30968",
+    "+91 79835 32287",
+    "+91 99918 88869",
+    "+91 99990 43557",
+    "+91 81268 78701",
+    "+91 94511 99723",
+    "+91 95605 37667",
+    "+91 82100 66040",
+    "+91 91197 17273",
+    "+91 91493 43933",
+    "+91 97188 94534",
+    "+91 99926 44644",
+    "+91 95484 01394",
+    "+91 95683 01412",
+    "+91 88004 18424",
+    "+91 99115 79320",
+    "+91 70764 05080",
+    "+91 90695 39054",
+    "+91 94623 60045",
+    "+91 98990 57669",
+    "+91 96954 11111",
+    "+91 91088 92505",
+    "+91 74191 92121",
+    "+91 81305 82892",
+    "+91 89013 33467",
+    "+91 98189 08155",
+    "+91 84331 95493"
+  ],
+  "tab3": [
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "+6016-4466292",
+      "status": "Check",
+      "note": "Country code area unclear - could be +60 16-4466292 (Malaysia) - verify digit grouping"
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "7835948687",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "7565003956",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "9910247412",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "+94-76666609",
+      "status": "Check",
+      "note": "Sri Lanka code +94 - trailing digits run together, verify count"
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "9820591073",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "7289953475",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "9599941003",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "8816053507",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "9892807637",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "8882323119",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "9811681617",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "8168543342",
+      "status": "Check",
+      "note": "Written as 81685-43342, hyphen placement unclear"
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "6383242369",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "8899873911",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "8077982513",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "6396686320",
+      "status": "Check",
+      "note": "Last digit could be 0 or o, verify"
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "+16472271416",
+      "status": "OK",
+      "note": "Written as +1(647)227-1416"
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "8851773703",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "7409444117",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "9560703655",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col1",
+      "number": "9887787463",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "+96899661938",
+      "status": "Check",
+      "note": "Overwritten/messy digits near country code +968 - verify total digit count"
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "9811636339",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "7763037297",
+      "status": "Check",
+      "note": "Leading stroke looks like a dash, could be a 1 - verify first digit"
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "9315707670",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "9235211701",
+      "status": "Check",
+      "note": "Digits overlap faint background text, verify each digit"
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "+97466581242",
+      "status": "OK",
+      "note": "Written as +974 66581242"
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "8433025931",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "9625627331",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "8448227267",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "9773962860",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "7060223864",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "9999831002",
+      "status": "Check",
+      "note": "Extra faint digits visible before number (looks like 91 prefix) - verify if 9999831002 or 919999831002"
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "8800548677",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "799553625",
+      "status": "Check",
+      "note": "Only 9 digits legible, likely missing one digit - re-check original"
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "8919608297",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "9971095600",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "7042065563",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "9115813348",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "8882210659",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "8454843196",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "9837917994",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image1",
+      "col": "Col2",
+      "number": "9923178901",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "3195985528",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "8130209263",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "9968313431",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "7520420110",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "9419139735",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "7503601662",
+      "status": "Check",
+      "note": "First digit has a caret/correction mark above it, verify if 7 or 4"
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "8064027113",
+      "status": "Check",
+      "note": "Stray letter-like mark before number (looks like B), verify no digit missing"
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "9992161085",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "8217381457",
+      "status": "Check",
+      "note": "Stray mark after number (looks like B), verify last digit(s)"
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "8860334189",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "8386880088",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "8837631632",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "9567775488",
+      "status": "Check",
+      "note": "Digits overlap/corrected mid-number, verify 6th-8th digits"
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "7015887028",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "9826235544",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "7820040950",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "7982872212",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "9599520323",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "7511265686",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "9811265686",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "7077425512",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col1",
+      "number": "9811166225",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9758069452",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9910003568",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "7974779850",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9718526038",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "7428238331",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9779355793",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9717665451",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "7982875732",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "8109597019",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9034397844",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9596085075",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "7021214208",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9911551255",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9332044495",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "+9647705534165",
+      "status": "Check",
+      "note": "Country code +964 (Iraq) - digit count after code looks too long (13 digits), verify grouping"
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9332094495",
+      "status": "Check",
+      "note": "Near-duplicate of an earlier entry with one digit different (9332044495 vs 9332094495), verify which is correct"
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9911551255",
+      "status": "Check",
+      "note": "Duplicate entry, verify not a copy error"
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "7982872212",
+      "status": "Check",
+      "note": "Duplicate of Col1 entry, verify not a copy error"
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9205812472",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9990166719",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "8076734975",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col2",
+      "number": "9810809857",
+      "status": "OK",
+      "note": ""
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "8700940986",
+      "status": "Check",
+      "note": "Right column overlaps faint text from reverse page bleed-through, verify each digit"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "7380388871",
+      "status": "Check",
+      "note": "Bleed-through overlap, verify first digits (7 vs 1)"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9528458499",
+      "status": "Check",
+      "note": "Bleed-through overlap, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "8882615376",
+      "status": "Check",
+      "note": "Overlapping strokes, verify middle digits"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "8708764600",
+      "status": "Check",
+      "note": "Overlapping strokes, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9057874809",
+      "status": "Check",
+      "note": "Overlapping strokes, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9953648886",
+      "status": "Check",
+      "note": "Very close to next row entry, possible duplicate/misread, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9453649886",
+      "status": "Check",
+      "note": "Very close to previous row entry, possible duplicate/misread, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9470344863",
+      "status": "Check",
+      "note": "Overlapping strokes, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9711021586",
+      "status": "Check",
+      "note": "Overlapping strokes, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9868133104",
+      "status": "Check",
+      "note": "Overlapping strokes, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "8375828920",
+      "status": "Check",
+      "note": "Overlapping strokes, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9310239504",
+      "status": "Check",
+      "note": "Overlapping strokes, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9999911317",
+      "status": "Check",
+      "note": "Digit count looks off (could be 11 digits), verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9958133899",
+      "status": "Check",
+      "note": "Margin note '9' beside entry may be unrelated tally mark, not part of number - verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "8882156952",
+      "status": "Check",
+      "note": "Margin note '9' beside entry may be unrelated tally mark, not part of number - verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "7200337331",
+      "status": "Check",
+      "note": "Margin note '4' beside entry may be unrelated tally mark, not part of number - verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9149086783",
+      "status": "Check",
+      "note": "Overlapping strokes, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "8700549955",
+      "status": "Check",
+      "note": "Margin note '1' beside entry may be unrelated tally mark, not part of number - verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "8447791169",
+      "status": "Check",
+      "note": "Overlapping strokes, verify"
+    },
+    {
+      "image": "Image2",
+      "col": "Col3",
+      "number": "9870130570",
+      "status": "Check",
+      "note": "Margin arrow mark beside entry, verify last digit"
+    }
+  ]
+};
+
+  var STORAGE_KEY = 'phoneDirectoryData';
+
+  function loadData(){
+    try{
+      var stored = localStorage.getItem(STORAGE_KEY);
+      if(stored) return JSON.parse(stored);
+    }catch(e){}
+    return JSON.parse(JSON.stringify(EMBEDDED_DATA));
+  }
+
+  function saveData(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(DATA)); }catch(e){}
+  }
+
+  var DATA = loadData();
+
+  /* ================= HELPERS ================= */
+  function toWaNumber(raw){
+    var trimmed = raw.trim();
+    var digits = trimmed.replace(/\D/g, '');
+    if(trimmed.charAt(0) !== '+' && digits.length === 10){
+      digits = '91' + digits; // assume India for plain 10-digit numbers
+    }
+    return digits;
+  }
+
+  function openWhatsapp(raw){
+    var digits = toWaNumber(raw);
+    if(!digits){ return; }
+    var link = document.createElement('a');
+    link.href = 'https://wa.me/' + digits;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  function makeCard(displayText, rawNumber, subText, isCheck, onEdit, onDelete){
+    var card = document.createElement('div');
+    card.className = 'num-card';
+    card.title = 'Click to open WhatsApp chat';
+    card.addEventListener('click', function(){ openWhatsapp(rawNumber); });
+
+    var icon = document.createElement('div');
+    icon.className = 'wa-icon';
+    icon.textContent = '💬';
+
+    var info = document.createElement('div');
+    info.className = 'num-info';
+
+    var textEl = document.createElement('div');
+    textEl.className = 'num-text';
+    textEl.textContent = displayText;
+    if(isCheck){
+      var badge = document.createElement('span');
+      badge.className = 'badge-check';
+      badge.textContent = 'CHECK';
+      textEl.appendChild(badge);
+    }
+
+    info.appendChild(textEl);
+
+    if(subText){
+      var sub = document.createElement('div');
+      sub.className = 'num-sub';
+      sub.textContent = subText;
+      sub.title = subText;
+      info.appendChild(sub);
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'card-actions';
+
+    var editBtn = document.createElement('button');
+    editBtn.className = 'icon-btn';
+    editBtn.title = 'Edit number';
+    editBtn.textContent = '✏️';
+    editBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      onEdit();
+    });
+
+    var delBtn = document.createElement('button');
+    delBtn.className = 'icon-btn';
+    delBtn.title = 'Delete number';
+    delBtn.textContent = '🗑️';
+    delBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      onDelete();
+    });
+
+    actions.appendChild(editBtn);
+    actions.appendChild(delBtn);
+
+    card.appendChild(icon);
+    card.appendChild(info);
+    card.appendChild(actions);
+    return card;
+  }
+
+  /* ================= RENDER ================= */
+  function currentFilter(tabId){
+    var input = document.querySelector('.search-box[data-target="' + tabId + '"]');
+    return input ? input.value.trim() : '';
+  }
+
+  function renderTab1(filter){
+    var grid = document.getElementById('grid-tab1');
+    grid.innerHTML = '';
+    var entries = DATA.tab1
+      .map(function(n, i){ return { value: n, idx: i }; })
+      .filter(function(e){ return e.value.indexOf(filter) !== -1; });
+    document.getElementById('count-tab1').textContent = entries.length + ' / ' + DATA.tab1.length;
+    if(entries.length === 0){
+      grid.innerHTML = '<div class="no-results">No numbers found</div>';
+      return;
+    }
+    entries.forEach(function(e){
+      grid.appendChild(makeCard(e.value, e.value, null, false,
+        function(){ editTab1(e.idx); },
+        function(){ deleteTab1(e.idx); }
+      ));
+    });
+  }
+
+  function renderTab2(filter){
+    var grid = document.getElementById('grid-tab2');
+    grid.innerHTML = '';
+    var entries = DATA.tab2
+      .map(function(n, i){ return { value: n, idx: i }; })
+      .filter(function(e){ return e.value.indexOf(filter) !== -1; });
+    document.getElementById('count-tab2').textContent = entries.length + ' / ' + DATA.tab2.length;
+    if(entries.length === 0){
+      grid.innerHTML = '<div class="no-results">No numbers found</div>';
+      return;
+    }
+    entries.forEach(function(e){
+      grid.appendChild(makeCard(e.value, e.value, null, false,
+        function(){ editTab2(e.idx); },
+        function(){ deleteTab2(e.idx); }
+      ));
+    });
+  }
+
+  function renderTab3(filter){
+    var grid = document.getElementById('grid-tab3');
+    grid.innerHTML = '';
+    var entries = DATA.tab3
+      .map(function(item, i){ return { item: item, idx: i }; })
+      .filter(function(e){ return e.item.number.indexOf(filter) !== -1; });
+    document.getElementById('count-tab3').textContent = entries.length + ' / ' + DATA.tab3.length;
+    if(entries.length === 0){
+      grid.innerHTML = '<div class="no-results">No numbers found</div>';
+      return;
+    }
+    entries.forEach(function(e){
+      var item = e.item;
+      var sub = item.image + ' - ' + item.col + (item.note ? ' | ' + item.note : '');
+      grid.appendChild(makeCard(item.number, item.number, sub, item.status === 'Check',
+        function(){ editTab3(e.idx); },
+        function(){ deleteTab3(e.idx); }
+      ));
+    });
+  }
+
+  /* ================= EDIT / ADD / DELETE ================= */
+  function editTab1(idx){
+    var val = prompt('Edit number:', DATA.tab1[idx]);
+    if(val === null) return;
+    val = val.trim();
+    if(!val) return;
+    DATA.tab1[idx] = val;
+    saveData();
+    renderTab1(currentFilter('tab1'));
+  }
+  function deleteTab1(idx){
+    if(!confirm('Delete this number?')) return;
+    DATA.tab1.splice(idx, 1);
+    saveData();
+    renderTab1(currentFilter('tab1'));
+  }
+  function addTab1(){
+    var val = prompt('Enter new phone number:');
+    if(val === null) return;
+    val = val.trim();
+    if(!val) return;
+    DATA.tab1.push(val);
+    saveData();
+    renderTab1(currentFilter('tab1'));
+  }
+
+  function editTab2(idx){
+    var val = prompt('Edit number:', DATA.tab2[idx]);
+    if(val === null) return;
+    val = val.trim();
+    if(!val) return;
+    DATA.tab2[idx] = val;
+    saveData();
+    renderTab2(currentFilter('tab2'));
+  }
+  function deleteTab2(idx){
+    if(!confirm('Delete this number?')) return;
+    DATA.tab2.splice(idx, 1);
+    saveData();
+    renderTab2(currentFilter('tab2'));
+  }
+  function addTab2(){
+    var val = prompt('Enter new phone number:');
+    if(val === null) return;
+    val = val.trim();
+    if(!val) return;
+    DATA.tab2.push(val);
+    saveData();
+    renderTab2(currentFilter('tab2'));
+  }
+
+  function editTab3(idx){
+    var item = DATA.tab3[idx];
+    var val = prompt('Edit number:', item.number);
+    if(val === null) return;
+    val = val.trim();
+    if(!val) return;
+    item.number = val;
+    saveData();
+    renderTab3(currentFilter('tab3'));
+  }
+  function deleteTab3(idx){
+    if(!confirm('Delete this number?')) return;
+    DATA.tab3.splice(idx, 1);
+    saveData();
+    renderTab3(currentFilter('tab3'));
+  }
+  function addTab3(){
+    var val = prompt('Enter new phone number:');
+    if(val === null) return;
+    val = val.trim();
+    if(!val) return;
+    DATA.tab3.push({ image: 'Manual', col: 'Added', number: val, status: 'OK', note: '' });
+    saveData();
+    renderTab3(currentFilter('tab3'));
+  }
+
+  /* ================= BACKUP / RESTORE ================= */
+  function downloadBackup(){
+    var blob = new Blob([JSON.stringify(DATA, null, 2)], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'phone-directory-backup.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  function handleBackupFile(e){
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      try{
+        var parsed = JSON.parse(ev.target.result);
+        if(!parsed || !Array.isArray(parsed.tab1) || !Array.isArray(parsed.tab2) || !Array.isArray(parsed.tab3)){
+          alert('Invalid backup file.');
+          return;
+        }
+        DATA = parsed;
+        saveData();
+        renderTab1(currentFilter('tab1'));
+        renderTab2(currentFilter('tab2'));
+        renderTab3(currentFilter('tab3'));
+        alert('Backup loaded successfully.');
+      }catch(err){
+        alert('Could not read backup file: ' + err.message);
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  }
+
+  /* ================= APP INIT ================= */
+  function initApp(){
+    renderTab1('');
+    renderTab2('');
+    renderTab3('');
+
+    // Tab switching
+    document.querySelectorAll('.tab-btn').forEach(function(btn){
+      btn.addEventListener('click', function(){
+        document.querySelectorAll('.tab-btn').forEach(function(b){ b.classList.remove('active'); });
+        document.querySelectorAll('.panel').forEach(function(p){ p.classList.remove('active'); });
+        btn.classList.add('active');
+        document.getElementById(btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Search boxes
+    document.querySelectorAll('.search-box').forEach(function(input){
+      input.addEventListener('input', function(){
+        var target = input.dataset.target;
+        var val = input.value.trim();
+        if(target === 'tab1') renderTab1(val);
+        else if(target === 'tab2') renderTab2(val);
+        else if(target === 'tab3') renderTab3(val);
+      });
+    });
+
+    // Add buttons
+    var addBtn1 = document.getElementById('add-tab1');
+    if(addBtn1) addBtn1.addEventListener('click', addTab1);
+    var addBtn2 = document.getElementById('add-tab2');
+    if(addBtn2) addBtn2.addEventListener('click', addTab2);
+    var addBtn3 = document.getElementById('add-tab3');
+    if(addBtn3) addBtn3.addEventListener('click', addTab3);
+
+    // Backup / Restore
+    var downloadBtn = document.getElementById('downloadBackupBtn');
+    if(downloadBtn) downloadBtn.addEventListener('click', downloadBackup);
+    var loadBtn = document.getElementById('loadBackupBtn');
+    var fileInput = document.getElementById('backupFileInput');
+    if(loadBtn && fileInput){
+      loadBtn.addEventListener('click', function(){ fileInput.click(); });
+      fileInput.addEventListener('change', handleBackupFile);
+    }
+  }
+</script>
+</body>
+</html>
